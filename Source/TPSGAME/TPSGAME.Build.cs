@@ -19,7 +19,6 @@ public class TPSGAME : ModuleRules
 			"GameplayStateTreeModule",
 			"UMG",
 			"Slate",
-			// ---- GAS 与网络（阶段一起用）----
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
