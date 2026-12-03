@@ -1,0 +1,66 @@
+# ============================================================
+#  TPSGAME · Unreal Engine 5.8 工程忽略规则
+#  最后更新：2026-12-03
+# ============================================================
+
+# ---- 引擎生成物（可由代码与资产重建，一律不入库）----
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# ---- IDE / 解决方案文件（由 UBT 生成）----
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.user
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+
+# ---- 编译产物 ----
+*.pdb
+*.mdb
+*.ilk
+*.obj
+*.exp
+*.lib
+
+# ---- 打包产物 ----
+StagedBuilds/
+PackagedBuilds/
+*.pak
+*.sig
+
+# ---- 本机用户设置 ----
+# 注意：这个文件里有 MCP 端口（8000）等机器相关配置。
+# 换机器后需要重新在 项目设置 → 插件 → Model Context Protocol 里填一次。
+# 如果希望团队共享这份配置，把下面这行删掉。
+Config/DefaultEditorPerProjectUserSettings.ini
+
+# ---- 临时与工具产物 ----
+Tools/*.log
+*.log.tmp
+*.bak
+*~
+
+# ---- 操作系统杂项 ----
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ============================================================
+#  ⚠️ 绝对不要加进忽略清单的两项：
+#
+#    Content/__ExternalActors__/
+#    Content/__ExternalObjects__/
+#
+#  它们是 World Partition（世界分区）把地图拆成单 Actor 后的存储位置，
+#  本工程约 800 个文件。忽略它们 = 换机器拉下来地图是空的。
+# ============================================================

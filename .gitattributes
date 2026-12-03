@@ -1,0 +1,68 @@
+# ============================================================
+#  TPSGAME · Git 属性配置
+#  作用：① 统一换行符 ② 声明二进制文件，避免 Git 当文本做 diff
+# ============================================================
+
+# 默认：自动识别文本，统一用 LF 存储
+* text=auto eol=lf
+
+# ---- Unreal 资产：二进制，禁止合并与 diff ----
+*.uasset binary
+*.umap   binary
+*.ubulk  binary
+*.uexp   binary
+*.upk    binary
+*.uprojectdirs binary
+
+# ---- 源码与配置：文本 ----
+*.h        text eol=lf
+*.cpp      text eol=lf
+*.cs       text eol=lf
+*.ini      text eol=lf
+*.uproject text eol=lf
+*.json     text eol=lf
+*.md       text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.xml      text eol=lf
+
+# ---- Windows 脚本保留 CRLF ----
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# ---- 图片 / 音频 / 字体：二进制 ----
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.tga  binary
+*.exr  binary
+*.hdr  binary
+*.dds  binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary
+
+# ---- 中间格式 ----
+*.fbx  binary
+*.obj  binary
+*.blend binary
+
+# ============================================================
+#  关于 Git LFS
+#
+#  当前【不启用】。理由：
+#    1. 单人本地开发，没有远端体积压力
+#    2. LFS 需要在客户端额外安装 + 初始化，出错时排查成本高
+#    3. GitHub 免费仓库 1 GB 上限，本工程资产约几百 MB，暂时够
+#
+#  什么时候该切到 LFS：
+#    仓库超过 800 MB，或者要上传到 GitHub 时被拒绝。
+#    切换方式（一次性）：
+#      git lfs install
+#      git lfs track "*.uasset" "*.umap"
+#      git add .gitattributes
+#    注意：切换后历史提交不会自动迁移，之前的大文件仍在历史里。
+# ============================================================
