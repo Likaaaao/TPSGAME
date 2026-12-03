@@ -45,6 +45,14 @@ Config/DefaultEditorPerProjectUserSettings.ini
 
 # ---- 临时与工具产物 ----
 Tools/*.log
+
+# ============================================================
+#  第三方 / 示例内容（不入库）
+# ============================================================
+# GASP（Game Animation Sample）动画：Epic 官方示例资产，经第三方 retarget 导出。
+# 放在公开仓库里等于再分发，违反示例内容条款；换机器重新导入只要 10 分钟。
+# 需要重现时：从 E:\UE5Project\ProjectAsset\Animations\_阶段一导入 重新导入即可。
+Content/Characters/Mannequins/AnimSample/
 *.log.tmp
 *.bak
 *~
