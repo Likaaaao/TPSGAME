@@ -10,6 +10,7 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
+class UGameplayEffect;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -30,7 +31,14 @@ class ATPSGAMECharacter : public ACharacter
 	/** Follow camera */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
+public:
 
+	UPROPERTY(EditAnywhere, Category="GAS|InitStats")
+	TSubclassOf<UGameplayEffect>InitStatsEffect;
+
+	//------------------------Debug-----------------------
+	UPROPERTY(EditAnywhere, Category="GAS|Debug")
+	TSubclassOf<UGameplayEffect> DamageEffectClass;
 
 protected:
 
@@ -92,6 +100,19 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 
 	virtual void OnRep_PlayerState() override;
+	//------Debug----------------
+	/** Console: TPSDamage 25. Runs on the server, or forwards there from a client. */
+	UFUNCTION(Exec)
+	void TPSDamage(float Amount);
+
+	/** Client -> server hop so the console command also works from a client window. */
+	UFUNCTION(Server, Reliable)
+	void Server_TPSDamage(float Amount);
+
+	/** Server-only: build the damage spec and apply it to our own ASC. */
+	void ApplyDamageOnServer(float Amount);
+
+	//------Debug----------------
 
 public:
 

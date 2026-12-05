@@ -11,8 +11,13 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "AbilitySystemComponent.h"
+#include "GameplayEffect.h"
+#include "NativeGameplayTags.h"
 #include "Core/TPSPlayerState.h"
 #include "TPSGAME.h"
+
+// SetByCaller key used by GE_Damage. Declared natively so no ini edit is needed.
+UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Data_Damage, "Data.Damage");
 
 ATPSGAMECharacter::ATPSGAMECharacter()
 {
@@ -158,6 +163,14 @@ void ATPSGAMECharacter::InitAbilitySystem()
 	}
 	//		PS::Owner  this:Avatar
 	ASC->InitAbilityActorInfo(PS, this);
+	// Apply InitStatsEffect
+	if (HasAuthority() && InitStatsEffect) {
+		FGameplayEffectContextHandle context=ASC->MakeEffectContext();
+		FGameplayEffectSpecHandle specHandle = ASC->MakeOutgoingSpec(InitStatsEffect, 1.0f, context);
+		if (specHandle.IsValid()) {
+			ASC->ApplyGameplayEffectSpecToSelf(*specHandle.Data.Get());
+		}
+	}
 
 	UE_LOG(LogTPSGAME, Log, TEXT("[%s] InitASC avatar=%s owner=%s"),
 		HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"),
@@ -175,4 +188,63 @@ void ATPSGAMECharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 	InitAbilitySystem();
+}
+
+void ATPSGAMECharacter::TPSDamage(float Amount)
+{
+	if (Amount <= 0.f)
+	{
+		return;
+	}
+
+	if (HasAuthority())
+	{
+		ApplyDamageOnServer(Amount);
+	}
+	else
+	{
+		// Client window typed the command: forward it, the server owns the stats.
+		Server_TPSDamage(Amount);
+	}
+}
+
+void ATPSGAMECharacter::Server_TPSDamage_Implementation(float Amount)
+{
+	if (Amount <= 0.f)
+	{
+		return;
+	}
+
+	ApplyDamageOnServer(Amount);
+}
+
+void ATPSGAMECharacter::ApplyDamageOnServer(float Amount)
+{
+	ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
+	UAbilitySystemComponent* ASC = PS ? PS->GetAbilitySystemComponent() : nullptr;
+
+	if (!ASC || !DamageEffectClass)
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[TPSDamage] skipped: ASC=%s GE=%s"),
+			ASC ? TEXT("ok") : TEXT("null"),
+			DamageEffectClass ? TEXT("ok") : TEXT("null"));
+		return;
+	}
+
+	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+	Context.AddSourceObject(this);
+
+	FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(DamageEffectClass, 1.f, Context);
+	if (!SpecHandle.IsValid())
+	{
+		return;
+	}
+
+	// GE_Damage reads this as its magnitude; a fixed-value GE ignores it.
+	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_Damage, Amount);
+
+	ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+
+	UE_LOG(LogTPSGAME, Log, TEXT("[TPSDamage] applied %.1f to %s"),
+		Amount, *GetNameSafe(this));
 }

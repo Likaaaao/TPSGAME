@@ -6,9 +6,9 @@
 
 UTPSGAMECharacterAttributeSet::UTPSGAMECharacterAttributeSet()
 {
-	InitHealth(100.f);
-    InitMaxHealth(100.f);
-	InitMoveSpeed(600.f);
+	InitHealth(0.f);
+    InitMaxHealth(0.f);
+	InitMoveSpeed(0.f);
 	InitIncomingDamage(0.f);
 	InitShield(0.f);
 }
