@@ -27,6 +27,12 @@ public class TPSGAME : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 
+		// Add the module root to the include paths so subfolders can be included as
+		// "Core/XXX.h". UBT does not add module subdirectories on its own.
+		PublicIncludePaths.AddRange(new string[] {
+			"TPSGAME"
+		});
+
 		// Uncomment if you are using Slate UI
 		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 

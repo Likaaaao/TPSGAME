@@ -30,7 +30,8 @@ class ATPSGAMECharacter : public ACharacter
 	/** Follow camera */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
-	
+
+
 protected:
 
 	/** Jump Input Action */
@@ -54,10 +55,13 @@ public:
 	/** Constructor */
 	ATPSGAMECharacter();	
 
+	virtual void BeginPlay() override;
 protected:
 
 	/** Initialize input action bindings */
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+	void InitAbilitySystem();
 
 protected:
 
@@ -84,6 +88,10 @@ public:
 	/** Handles jump pressed inputs from either controls or UI interfaces */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpEnd();
+
+	virtual void PossessedBy(AController* NewController) override;
+
+	virtual void OnRep_PlayerState() override;
 
 public:
 

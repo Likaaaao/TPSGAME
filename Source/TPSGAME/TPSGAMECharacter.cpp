@@ -10,6 +10,8 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
+#include "AbilitySystemComponent.h"
+#include "Core/TPSPlayerState.h"
 #include "TPSGAME.h"
 
 ATPSGAMECharacter::ATPSGAMECharacter()
@@ -50,6 +52,12 @@ ATPSGAMECharacter::ATPSGAMECharacter()
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
 
+void ATPSGAMECharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	InitAbilitySystem();
+}
+
 void ATPSGAMECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	// Set up action bindings
@@ -65,12 +73,16 @@ void ATPSGAMECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ATPSGAMECharacter::Look);
+
+
 	}
 	else
 	{
 		UE_LOG(LogTPSGAME, Error, TEXT("'%s' Failed to find an Enhanced Input component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
 	}
 }
+
+
 
 void ATPSGAMECharacter::Move(const FInputActionValue& Value)
 {
@@ -130,4 +142,37 @@ void ATPSGAMECharacter::DoJumpEnd()
 {
 	// signal the character to stop jumping
 	StopJumping();
+}
+
+void ATPSGAMECharacter::InitAbilitySystem()
+{
+	ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
+	if (!PS) return;
+
+	UAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
+	if (!ASC)
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[%s] InitASC skipped: ASC is null"),
+			HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"));
+		return;
+	}
+	//		PS::Owner  this:Avatar
+	ASC->InitAbilityActorInfo(PS, this);
+
+	UE_LOG(LogTPSGAME, Log, TEXT("[%s] InitASC avatar=%s owner=%s"),
+		HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"),
+		*GetNameSafe(ASC->GetAvatarActor()),
+		*GetNameSafe(ASC->GetOwnerActor()));
+}
+
+void ATPSGAMECharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	InitAbilitySystem();
+}
+
+void ATPSGAMECharacter::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	InitAbilitySystem();
 }
