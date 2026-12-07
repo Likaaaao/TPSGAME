@@ -12,12 +12,49 @@
 #include "InputActionValue.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
-#include "NativeGameplayTags.h"
 #include "Core/TPSPlayerState.h"
 #include "TPSGAME.h"
 
-// SetByCaller key used by GE_Damage. Declared natively so no ini edit is needed.
-UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Data_Damage, "Data.Damage");
+
+void ATPSGAMECharacter::OnSkill1Pressed()
+{
+	TryActivateSkillByTag(Skill1Tag);
+}
+
+void ATPSGAMECharacter::OnSkill2Pressed()
+{
+	TryActivateSkillByTag(Skill2Tag);
+}
+
+void ATPSGAMECharacter::OnSkill3Pressed()
+{
+	TryActivateSkillByTag(Skill3Tag);
+}
+
+void ATPSGAMECharacter::TryActivateSkillByTag(FGameplayTag Tag)
+{
+	if (!Tag.IsValid())
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[Input] skill tag is empty, check the blueprint"));
+		return;
+	}
+
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (!ASC)
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[Input] ASC is null"));
+		return;
+	}
+
+	FGameplayTagContainer TagContainer;
+	TagContainer.AddTag(Tag);
+
+	const bool bActivated = ASC->TryActivateAbilitiesByTag(TagContainer);
+	UE_LOG(LogTPSGAME, Log, TEXT("[Input] %s -> %s"),
+		*Tag.ToString(), bActivated ? TEXT("activated") : TEXT("no ability matched"));
+}
+
+
 
 ATPSGAMECharacter::ATPSGAMECharacter()
 {
@@ -79,6 +116,10 @@ void ATPSGAMECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ATPSGAMECharacter::Look);
 
+		// Gameplay Ability
+		EnhancedInputComponent->BindAction(Skill1Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill1Pressed);
+		EnhancedInputComponent->BindAction(Skill2Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill2Pressed);
+		EnhancedInputComponent->BindAction(Skill3Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill3Pressed);
 
 	}
 	else
@@ -190,61 +231,12 @@ void ATPSGAMECharacter::OnRep_PlayerState()
 	InitAbilitySystem();
 }
 
-void ATPSGAMECharacter::TPSDamage(float Amount)
+UAbilitySystemComponent* ATPSGAMECharacter::GetAbilitySystemComponent() const
 {
-	if (Amount <= 0.f)
-	{
-		return;
-	}
-
-	if (HasAuthority())
-	{
-		ApplyDamageOnServer(Amount);
-	}
-	else
-	{
-		// Client window typed the command: forward it, the server owns the stats.
-		Server_TPSDamage(Amount);
-	}
+	// The ASC belongs to PlayerState; the Pawn only forwards so callers can look it up
+	// from the avatar (Gameplay Debugger, ability tasks, blueprints).
+	const ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
+	return PS ? PS->GetAbilitySystemComponent() : nullptr;
 }
 
-void ATPSGAMECharacter::Server_TPSDamage_Implementation(float Amount)
-{
-	if (Amount <= 0.f)
-	{
-		return;
-	}
 
-	ApplyDamageOnServer(Amount);
-}
-
-void ATPSGAMECharacter::ApplyDamageOnServer(float Amount)
-{
-	ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
-	UAbilitySystemComponent* ASC = PS ? PS->GetAbilitySystemComponent() : nullptr;
-
-	if (!ASC || !DamageEffectClass)
-	{
-		UE_LOG(LogTPSGAME, Warning, TEXT("[TPSDamage] skipped: ASC=%s GE=%s"),
-			ASC ? TEXT("ok") : TEXT("null"),
-			DamageEffectClass ? TEXT("ok") : TEXT("null"));
-		return;
-	}
-
-	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
-	Context.AddSourceObject(this);
-
-	FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(DamageEffectClass, 1.f, Context);
-	if (!SpecHandle.IsValid())
-	{
-		return;
-	}
-
-	// GE_Damage reads this as its magnitude; a fixed-value GE ignores it.
-	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_Damage, Amount);
-
-	ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
-
-	UE_LOG(LogTPSGAME, Log, TEXT("[TPSDamage] applied %.1f to %s"),
-		Amount, *GetNameSafe(this));
-}

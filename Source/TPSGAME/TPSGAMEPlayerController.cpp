@@ -7,11 +7,27 @@
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "TPSGAME.h"
+#include "Core/TPSGameCheatManager.h"
+#include "Core/TPSPlayerState.h"
+#include "AbilitySystemComponent.h"
 #include "Widgets/Input/SVirtualJoystick.h"
+
+ATPSGAMEPlayerController::ATPSGAMEPlayerController()
+{
+	// Debug console commands (TPSDamage / TPSAbility) live in this cheat manager.
+	CheatClass = UTPSGameCheatManager::StaticClass();
+}
 
 void ATPSGAMEPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// A CheatManager is only created where an authoritative GameMode exists, which means
+	// clients never get one. Force it here so debug commands also work in a client window.
+	if (IsLocalPlayerController())
+	{
+		EnableCheats();
+	}
 
 	// only spawn touch controls on local player controllers
 	if (IsLocalPlayerController() && ShouldUseTouchControls())
@@ -31,6 +47,17 @@ void ATPSGAMEPlayerController::BeginPlay()
 		}
 
 	}
+}
+
+void ATPSGAMEPlayerController::Server_DebugDamage_Implementation(float Amount)
+{
+	UAbilitySystemComponent* ASC = nullptr;
+	if (ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>())
+	{
+		ASC = PS->GetAbilitySystemComponent();
+	}
+
+	UTPSGameCheatManager::ApplyDebugDamage(ASC, Amount, GetPawn());
 }
 
 void ATPSGAMEPlayerController::SetupInputComponent()

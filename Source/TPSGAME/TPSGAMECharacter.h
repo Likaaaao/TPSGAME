@@ -4,12 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "AbilitySystemInterface.h"
+#include "GameplayTagContainer.h" 
 #include "Logging/LogMacros.h"
 #include "TPSGAMECharacter.generated.h"
 
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
+class UAbilitySystemComponent;
 class UGameplayEffect;
 struct FInputActionValue;
 
@@ -20,7 +23,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
  *  Implements a controllable orbiting camera
  */
 UCLASS(abstract)
-class ATPSGAMECharacter : public ACharacter
+class ATPSGAMECharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -35,10 +38,6 @@ public:
 
 	UPROPERTY(EditAnywhere, Category="GAS|InitStats")
 	TSubclassOf<UGameplayEffect>InitStatsEffect;
-
-	//------------------------Debug-----------------------
-	UPROPERTY(EditAnywhere, Category="GAS|Debug")
-	TSubclassOf<UGameplayEffect> DamageEffectClass;
 
 protected:
 
@@ -58,12 +57,42 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* MouseLookAction;
 
+	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* Skill1Action;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* Skill2Action;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* Skill3Action;
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "GAS|Input")
+	FGameplayTag Skill1Tag;
+	UPROPERTY(EditAnywhere, Category = "GAS|Input")
+	FGameplayTag Skill2Tag;
+	UPROPERTY(EditAnywhere, Category = "GAS|Input")
+	FGameplayTag Skill3Tag;
+
+	void OnSkill1Pressed();
+	void OnSkill2Pressed();
+	void OnSkill3Pressed();
+
+	void TryActivateSkillByTag(FGameplayTag Tag);
 public:
 
 	/** Constructor */
 	ATPSGAMECharacter();	
 
 	virtual void BeginPlay() override;
+
+	/**
+	 * IAbilitySystemInterface: the ASC lives on PlayerState, the Pawn just forwards.
+	 * Needed by the Gameplay Debugger, by ability tasks and by blueprints that look the ASC
+	 * up from the Pawn.
+	 */
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+
 protected:
 
 	/** Initialize input action bindings */
@@ -100,19 +129,8 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 
 	virtual void OnRep_PlayerState() override;
-	//------Debug----------------
-	/** Console: TPSDamage 25. Runs on the server, or forwards there from a client. */
-	UFUNCTION(Exec)
-	void TPSDamage(float Amount);
 
-	/** Client -> server hop so the console command also works from a client window. */
-	UFUNCTION(Server, Reliable)
-	void Server_TPSDamage(float Amount);
 
-	/** Server-only: build the damage spec and apply it to our own ASC. */
-	void ApplyDamageOnServer(float Amount);
-
-	//------Debug----------------
 
 public:
 

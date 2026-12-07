@@ -17,7 +17,14 @@ UCLASS(abstract)
 class ATPSGAMEPlayerController : public APlayerController
 {
 	GENERATED_BODY()
-	
+
+public:
+	ATPSGAMEPlayerController();
+
+	/** Debug console commands run on clients too; forward damage requests to the server. */
+	UFUNCTION(Server, Reliable)
+	void Server_DebugDamage(float Amount);
+
 protected:
 
 	/** Input Mapping Contexts */
