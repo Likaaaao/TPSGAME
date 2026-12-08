@@ -9,6 +9,7 @@
 class UAbilitySystemComponent;
 class UTPSAbilitySystemComponent;
 class UTPSGAMECharacterAttributeSet;
+class UTPSCharacterDataAsset;
 
 UCLASS()
 class TPSGAME_API ATPSPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -26,4 +27,10 @@ public:
 
 	UPROPERTY()
 	TObjectPtr<UTPSGAMECharacterAttributeSet> AttributeSet;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Init")
+	TObjectPtr<UTPSCharacterDataAsset> CharacterDataAsset;
+
+	UTPSCharacterDataAsset* GetCharacterDataAsset() const;
+
 };

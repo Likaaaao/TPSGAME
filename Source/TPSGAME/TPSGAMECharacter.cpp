@@ -192,31 +192,7 @@ void ATPSGAMECharacter::DoJumpEnd()
 
 void ATPSGAMECharacter::InitAbilitySystem()
 {
-	ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
-	if (!PS) return;
 
-	UAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
-	if (!ASC)
-	{
-		UE_LOG(LogTPSGAME, Warning, TEXT("[%s] InitASC skipped: ASC is null"),
-			HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"));
-		return;
-	}
-	//		PS::Owner  this:Avatar
-	ASC->InitAbilityActorInfo(PS, this);
-	// Apply InitStatsEffect
-	if (HasAuthority() && InitStatsEffect) {
-		FGameplayEffectContextHandle context=ASC->MakeEffectContext();
-		FGameplayEffectSpecHandle specHandle = ASC->MakeOutgoingSpec(InitStatsEffect, 1.0f, context);
-		if (specHandle.IsValid()) {
-			ASC->ApplyGameplayEffectSpecToSelf(*specHandle.Data.Get());
-		}
-	}
-
-	UE_LOG(LogTPSGAME, Log, TEXT("[%s] InitASC avatar=%s owner=%s"),
-		HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"),
-		*GetNameSafe(ASC->GetAvatarActor()),
-		*GetNameSafe(ASC->GetOwnerActor()));
 }
 
 void ATPSGAMECharacter::PossessedBy(AController* NewController)

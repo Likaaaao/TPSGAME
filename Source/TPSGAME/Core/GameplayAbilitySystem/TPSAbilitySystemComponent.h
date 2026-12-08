@@ -22,6 +22,7 @@ public:
 	TArray<FGameplayAbilitySpecHandle> GrantedAbilitiesSpecHandle;
 
 	bool bGranted = false;
+	bool bStatsApplied = false;
 
 public:
 	UTPSAbilitySystemComponent();
@@ -30,6 +31,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "TPSASC")
     void GrantDefaultAbilities();
+
+	UFUNCTION(BlueprintCallable, Category = "TPSASC")
+	void ApplyInitStats();
 
 	UFUNCTION(BlueprintCallable, Category = "TPSASC")
 	void GrantAbility(TSubclassOf<UGameplayAbility> Ability);

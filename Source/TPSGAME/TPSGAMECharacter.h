@@ -34,10 +34,6 @@ class ATPSGAMECharacter : public ACharacter, public IAbilitySystemInterface
 	/** Follow camera */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
-public:
-
-	UPROPERTY(EditAnywhere, Category="GAS|InitStats")
-	TSubclassOf<UGameplayEffect>InitStatsEffect;
 
 protected:
 

@@ -12,9 +12,16 @@ ATPSPlayerState::ATPSPlayerState()
 
 	// Same actor as the ASC: the ASC auto-registers default subobjects that are UAttributeSets.
 	AttributeSet = CreateDefaultSubobject<UTPSGAMECharacterAttributeSet>(TEXT("AttributeSet"));
+
+
 }
 
 UAbilitySystemComponent* ATPSPlayerState::GetAbilitySystemComponent() const
 {
 	return ASC;
+}
+
+UTPSCharacterDataAsset* ATPSPlayerState::GetCharacterDataAsset() const
+{
+	return CharacterDataAsset;
 }
