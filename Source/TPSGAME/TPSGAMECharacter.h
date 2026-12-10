@@ -11,6 +11,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UTPSCameraFeelComponent;
 class UInputAction;
 class UAbilitySystemComponent;
 class UGameplayEffect;
@@ -26,6 +27,8 @@ UCLASS(abstract)
 class ATPSGAMECharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
+
+
 
 	/** Camera boom positioning the camera behind the character */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
@@ -61,6 +64,34 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Input")
 	UInputAction* Skill3Action;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* SprintAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|Sprint")
+	float WalkSpeed = 300.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|Sprint")
+	float SprintSpeed = 600.f;
+
+	/** Replicated so the server simulates the same max speed the client predicted. */
+	UPROPERTY(ReplicatedUsing = OnRep_bSprinting)
+	bool bSprinting = false;
+
+	void OnSprintStarted();
+
+	void OnSprintEnded();
+
+	UFUNCTION()
+	void OnRep_bSprinting();
+
+	UFUNCTION(Server, Reliable)
+	void Server_SetSprinting(bool bNewSprinting);
+
+	/** Writes SprintSpeed or WalkSpeed into the movement component. */
+	void ApplySprintSpeed();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
 	UPROPERTY(EditAnywhere, Category = "GAS|Input")
@@ -130,10 +161,19 @@ public:
 
 public:
 
-	/** Returns CameraBoom subobject **/
 	FORCEINLINE class USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 
-	/** Returns FollowCamera subobject **/
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+
+	/**
+	 * 相机手感组件：速度 FOV、前后拉伸、A/D 侧倾、速度抖动。
+	 * 逻辑全在组件里（Character/TPSCameraFeelComponent），角色只负责喂移动输入。
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	TObjectPtr<UTPSCameraFeelComponent> CameraFeel;
+
+	/** 技能用：追加 FOV，转发给 CameraFeel。 */
+	UFUNCTION(BlueprintCallable, Category = "Camera|Feel")
+	void SetExternalFOVBonus(float InBonus, bool bAdditive = false);
 };
 

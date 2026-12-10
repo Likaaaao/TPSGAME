@@ -13,6 +13,8 @@
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
 #include "Core/TPSPlayerState.h"
+#include "Character/TPSCameraFeelComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "TPSGAME.h"
 
 
@@ -74,7 +76,7 @@ ATPSGAMECharacter::ATPSGAMECharacter()
 	// instead of recompiling to adjust them
 	GetCharacterMovement()->JumpZVelocity = 500.f;
 	GetCharacterMovement()->AirControl = 0.35f;
-	GetCharacterMovement()->MaxWalkSpeed = 500.f;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->MinAnalogWalkSpeed = 20.f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
@@ -90,6 +92,10 @@ ATPSGAMECharacter::ATPSGAMECharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
+	// Camera feel lives in its own component (FOV / offsets / shake); it ticks itself,
+	// so the character no longer needs a Tick override.
+	CameraFeel = CreateDefaultSubobject<UTPSCameraFeelComponent>(TEXT("CameraFeel"));
+
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
@@ -97,6 +103,7 @@ ATPSGAMECharacter::ATPSGAMECharacter()
 void ATPSGAMECharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
 	InitAbilitySystem();
 }
 
@@ -120,6 +127,10 @@ void ATPSGAMECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		EnhancedInputComponent->BindAction(Skill1Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill1Pressed);
 		EnhancedInputComponent->BindAction(Skill2Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill2Pressed);
 		EnhancedInputComponent->BindAction(Skill3Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill3Pressed);
+
+		// Sprint
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSprintStarted);
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ATPSGAMECharacter::OnSprintEnded);
 
 	}
 	else
@@ -150,6 +161,12 @@ void ATPSGAMECharacter::Look(const FInputActionValue& Value)
 
 void ATPSGAMECharacter::DoMove(float Right, float Forward)
 {
+	// 把左右输入交给相机组件，由它决定是否侧倾。
+	if (CameraFeel)
+	{
+		CameraFeel->SetMoveInputRight(Right);
+	}
+
 	if (GetController() != nullptr)
 	{
 		// find out which way is forward
@@ -217,6 +234,63 @@ void ATPSGAMECharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 	InitAbilitySystem();
+}
+
+void ATPSGAMECharacter::SetExternalFOVBonus(float InBonus, bool bAdditive)
+{
+	if (CameraFeel)
+	{
+		CameraFeel->SetExternalFOVBonus(InBonus, bAdditive);
+	}
+}
+
+void ATPSGAMECharacter::OnSprintStarted()
+{
+	// Predict locally so the speed change is instant, then let the server agree.
+	bSprinting = true;
+	ApplySprintSpeed();
+
+	if (!HasAuthority())
+	{
+		Server_SetSprinting(true);
+	}
+}
+
+void ATPSGAMECharacter::OnSprintEnded()
+{
+	bSprinting = false;
+	ApplySprintSpeed();
+
+	if (!HasAuthority())
+	{
+		Server_SetSprinting(false);
+	}
+}
+
+void ATPSGAMECharacter::Server_SetSprinting_Implementation(bool bNewSprinting)
+{
+	bSprinting = bNewSprinting;
+	ApplySprintSpeed();
+}
+
+void ATPSGAMECharacter::OnRep_bSprinting()
+{
+	ApplySprintSpeed();
+}
+
+void ATPSGAMECharacter::ApplySprintSpeed()
+{
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->MaxWalkSpeed = bSprinting ? SprintSpeed : WalkSpeed;
+	}
+}
+
+void ATPSGAMECharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ATPSGAMECharacter, bSprinting);
 }
 
 UAbilitySystemComponent* ATPSGAMECharacter::GetAbilitySystemComponent() const
