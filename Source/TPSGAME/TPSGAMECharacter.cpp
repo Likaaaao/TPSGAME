@@ -192,7 +192,19 @@ void ATPSGAMECharacter::DoJumpEnd()
 
 void ATPSGAMECharacter::InitAbilitySystem()
 {
+	ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
+	if (!PS)
+	{
+		return;
+	}
 
+	UAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
+
+	ASC->InitAbilityActorInfo(PS, this);
 }
 
 void ATPSGAMECharacter::PossessedBy(AController* NewController)
