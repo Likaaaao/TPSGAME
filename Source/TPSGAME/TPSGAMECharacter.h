@@ -12,6 +12,8 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UTPSCameraFeelComponent;
+class UTPSGA_Dash;
+class UTPSDashTrailComponent;
 class UInputAction;
 class UAbilitySystemComponent;
 class UGameplayEffect;
@@ -111,6 +113,16 @@ public:
 	/** Constructor */
 	ATPSGAMECharacter();	
 
+	void SetDashTrail(TSubclassOf<UTPSGA_Dash> AbilityClass);
+
+	void ApplyDashTrail(TSubclassOf<UTPSGA_Dash> AbilityClass);
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastDashTrail(TSubclassOf<UTPSGA_Dash> AbilityClass);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTPSDashTrailComponent> DashTrail;
+
 	virtual void BeginPlay() override;
 
 	/**
@@ -165,10 +177,6 @@ public:
 
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 
-	/**
-	 * 相机手感组件：速度 FOV、前后拉伸、A/D 侧倾、速度抖动。
-	 * 逻辑全在组件里（Character/TPSCameraFeelComponent），角色只负责喂移动输入。
-	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UTPSCameraFeelComponent> CameraFeel;
 

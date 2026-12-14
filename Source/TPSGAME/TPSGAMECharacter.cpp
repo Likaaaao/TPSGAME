@@ -14,9 +14,49 @@
 #include "GameplayEffect.h"
 #include "Core/TPSPlayerState.h"
 #include "Character/TPSCameraFeelComponent.h"
+#include "Character/TPSDashTrailComponent.h"
+#include "Core/GameplayAbilitySystem/Abilities/TPSGA_Dash.h"
 #include "Net/UnrealNetwork.h"
 #include "TPSGAME.h"
 
+
+void ATPSGAMECharacter::SetDashTrail(TSubclassOf<UTPSGA_Dash> AbilityClass)
+{
+	if (HasAuthority())
+	{
+		MulticastDashTrail(AbilityClass);
+	}
+	else if (IsLocallyControlled())
+	{
+		ApplyDashTrail(AbilityClass);
+	}
+}
+
+void ATPSGAMECharacter::MulticastDashTrail_Implementation(TSubclassOf<UTPSGA_Dash> AbilityClass)
+{
+	// Autonomous proxies already play the predicted ability.
+	if (HasAuthority() || !IsLocallyControlled())
+	{
+		ApplyDashTrail(AbilityClass);
+	}
+}
+
+void ATPSGAMECharacter::ApplyDashTrail(TSubclassOf<UTPSGA_Dash> AbilityClass)
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	if (!DashTrail && AbilityClass)
+	{
+		DashTrail = NewObject<UTPSDashTrailComponent>(this);
+		DashTrail->RegisterComponent();
+	}
+	if (DashTrail)
+	{
+		DashTrail->SetEffect(AbilityClass);
+	}
+}
 
 void ATPSGAMECharacter::OnSkill1Pressed()
 {

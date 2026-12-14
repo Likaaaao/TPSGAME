@@ -9,6 +9,7 @@ class UCameraComponent;
 
 /**
  * Camera Feel Component
+ * FOV / Camera Offset / Camera Shake
  */
 UCLASS(ClassGroup = (TPS), meta = (BlueprintSpawnableComponent))
 class TPSGAME_API UTPSCameraFeelComponent : public UActorComponent
@@ -32,17 +33,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Camera|Feel")
 	void SetExternalFOVBonus(float InBonus, bool bAdditive = false);
 
-	// ---------------- 目标组件 ----------------
 
-	/** 相机臂；留空则自动查找 Owner 上的 USpringArmComponent */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Feel")
 	TObjectPtr<USpringArmComponent> CameraBoom;
 
-	/** 相机；留空则自动查找 Owner 上的 UCameraComponent */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Feel")
 	TObjectPtr<UCameraComponent> FollowCamera;
 
-	// ---------------- FOV / 偏移 ----------------
 
 	/** 静止时的 FOV */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Feel")
@@ -68,7 +65,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Feel")
 	float ReferenceSpeed = 600.f;
 
-	// ---------------- 测试用的速度抖动 ----------------
 
 	/** 满速时的位置抖动幅度（单位）；0 表示关闭 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Shake")
@@ -89,12 +85,7 @@ private:
 
 	void UpdateCamera(float DeltaTime);
 
-	/**
-	 * ==== 测试用，不是最终方案 ====
-	 * 速度越快噪声偏移越大，静止时完全不动。无成员状态，相位取世界时间。
-	 * 正式方案应改成 UCameraShakeBase 资产，交给 PlayerCameraManager。
-	 */
-	void ApplyTestSpeedShake(float SpeedRatio);
+	void ApplySpeedShake(float SpeedRatio);
 
 	UPROPERTY(Transient)
 	TObjectPtr<USpringArmComponent> ResolvedBoom;

@@ -22,6 +22,7 @@ public class TPSGAME : ModuleRules
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
+			"Niagara",
 			"NetCore"
 		});
 

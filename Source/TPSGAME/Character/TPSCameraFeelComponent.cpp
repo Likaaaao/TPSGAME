@@ -16,13 +16,12 @@ void UTPSCameraFeelComponent::BeginPlay()
 
 	ResolveTargets();
 
-	// 蓝图默认值在构造之后才生效，所以第一帧的 FOV 在这里设定，避免从 0 拉起来。
 	CurrentFOV = BaseFOV;
 	if (ResolvedCamera)
 	{
 		ResolvedCamera->SetFieldOfView(CurrentFOV);
 
-		// 记住蓝图里手工摆好的相机相对偏移；抖动用它当基准，不能把它覆盖成 0。
+		// get base camera location and rotation
 		BaseCameraLocation = ResolvedCamera->GetRelativeLocation();
 		BaseCameraRotation = ResolvedCamera->GetRelativeRotation();
 	}
@@ -116,16 +115,15 @@ void UTPSCameraFeelComponent::UpdateCamera(float DeltaTime)
 	ResolvedBoom->SocketOffset.Y = FMath::FInterpTo(ResolvedBoom->SocketOffset.Y, TargetOffsetY, DeltaTime, CameraInterpSpeed);
 
 	// 3) 测试用的速度抖动
-	ApplyTestSpeedShake(SpeedRatio);
+	ApplySpeedShake(SpeedRatio);
 }
 
 /**
- * ==== 测试用，不是最终方案 ====
  * 速度越快，相机噪声偏移越大；静止时完全不动。
  * 无成员状态：相位取自 GetWorld()->GetTimeSeconds()。
  * 正式方案应改成 UCameraShakeBase 资产，由 PlayerCameraManager 管理生命周期。
  */
-void UTPSCameraFeelComponent::ApplyTestSpeedShake(float SpeedRatio)
+void UTPSCameraFeelComponent::ApplySpeedShake(float SpeedRatio)
 {
 	if (!ResolvedCamera)
 	{
@@ -149,7 +147,6 @@ void UTPSCameraFeelComponent::ApplyTestSpeedShake(float SpeedRatio)
 	const float NoiseZ = FMath::PerlinNoise1D(Phase + 37.3f);
 	const float NoiseRoll = FMath::PerlinNoise1D(Phase + 71.9f);
 
-	// 以蓝图里摆好的基准为底，噪声叠加上去——直接写死成 0 会把手工偏移冲掉。
 	ResolvedCamera->SetRelativeLocation(BaseCameraLocation + FVector(
 		0.f,
 		NoiseY * ShakePositionAmplitude * Amplitude,
