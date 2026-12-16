@@ -73,6 +73,11 @@ void ATPSGAMECharacter::OnSkill3Pressed()
 	TryActivateSkillByTag(Skill3Tag);
 }
 
+void ATPSGAMECharacter::OnAttackPressed()
+{
+	TryActivateSkillByTag(AttackTag);
+}
+
 void ATPSGAMECharacter::TryActivateSkillByTag(FGameplayTag Tag)
 {
 	if (!Tag.IsValid())
@@ -167,6 +172,7 @@ void ATPSGAMECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		EnhancedInputComponent->BindAction(Skill1Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill1Pressed);
 		EnhancedInputComponent->BindAction(Skill2Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill2Pressed);
 		EnhancedInputComponent->BindAction(Skill3Action, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSkill3Pressed);
+		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnAttackPressed);
 
 		// Sprint
 		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ATPSGAMECharacter::OnSprintStarted);

@@ -68,6 +68,9 @@ protected:
 	UInputAction* Skill3Action;
 
 	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* AttackAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
 	UInputAction* SprintAction;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|Sprint")
@@ -102,10 +105,13 @@ protected:
 	FGameplayTag Skill2Tag;
 	UPROPERTY(EditAnywhere, Category = "GAS|Input")
 	FGameplayTag Skill3Tag;
+	UPROPERTY(EditAnywhere, Category = "GAS|Input")
+	FGameplayTag AttackTag;
 
 	void OnSkill1Pressed();
 	void OnSkill2Pressed();
 	void OnSkill3Pressed();
+	void OnAttackPressed();
 
 	void TryActivateSkillByTag(FGameplayTag Tag);
 public:
