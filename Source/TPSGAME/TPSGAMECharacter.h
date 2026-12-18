@@ -17,6 +17,7 @@ class UTPSDashTrailComponent;
 class UInputAction;
 class UAbilitySystemComponent;
 class UGameplayEffect;
+class UCombatComponent;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -29,7 +30,9 @@ UCLASS(abstract)
 class ATPSGAMECharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
-
+public:
+	/** Constructor */
+	ATPSGAMECharacter();
 
 
 	/** Camera boom positioning the camera behind the character */
@@ -40,6 +43,8 @@ class ATPSGAMECharacter : public ACharacter, public IAbilitySystemInterface
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	UCombatComponent* CombatComponent;
 protected:
 
 	/** Jump Input Action */
@@ -115,9 +120,7 @@ protected:
 
 	void TryActivateSkillByTag(FGameplayTag Tag);
 public:
-
-	/** Constructor */
-	ATPSGAMECharacter();	
+	
 
 	void SetDashTrail(TSubclassOf<UTPSGA_Dash> AbilityClass);
 
@@ -182,6 +185,8 @@ public:
 	FORCEINLINE class USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+
+	FORCEINLINE class UCombatComponent* GetCombatComponent() const { return CombatComponent; }
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UTPSCameraFeelComponent> CameraFeel;
