@@ -7,6 +7,7 @@
 #include "Core/TPSPlayerState.h"
 #include "Core/GameplayAbilitySystem/AttributeSet/TPSGAMECharacterAttributeSet.h"
 #include "TPSGAMEPlayerController.h"
+#include "TPSGAMECharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "TPSGAME.h"
 #include "UObject/UnrealType.h"
@@ -103,6 +104,48 @@ void UTPSGameCheatManager::TPSHealth(float Amount)
 void UTPSGameCheatManager::TPSShield(float Amount)
 {
 	ModifyDebugAttribute(TEXT("Shield"), Amount);
+}
+
+void UTPSGameCheatManager::TPSRevive()
+{
+	UAbilitySystemComponent* ASC = GetPlayerAbilitySystem();
+	if (!ASC)
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[TPSRevive] skipped: ASC is null"));
+		return;
+	}
+
+	if (ASC->IsOwnerActorAuthoritative())
+	{
+		ApplyDebugRevive(ASC);
+		return;
+	}
+
+	if (ATPSGAMEPlayerController* TPSPC = Cast<ATPSGAMEPlayerController>(GetOuterAPlayerController()))
+	{
+		TPSPC->Server_DebugRevive();
+	}
+	else
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[TPSRevive] client has no ATPSGAMEPlayerController, cannot forward"));
+	}
+}
+
+void UTPSGameCheatManager::ApplyDebugRevive(UAbilitySystemComponent* ASC)
+{
+	if (!IsValid(ASC) || !ASC->IsOwnerActorAuthoritative())
+	{
+		return;
+	}
+
+	ATPSGAMECharacter* Character = Cast<ATPSGAMECharacter>(ASC->GetAvatarActor());
+	if (!IsValid(Character))
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[TPSRevive] skipped: invalid character"));
+		return;
+	}
+
+	Character->Revive();
 }
 
 void UTPSGameCheatManager::ModifyDebugAttribute(FName AttributeName, float Amount)

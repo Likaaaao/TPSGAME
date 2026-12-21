@@ -4,6 +4,10 @@
 #include "Engine/LocalPlayer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+
+#include "Components/SkeletalMeshComponent.h"
+#include "Core/GameplayAbilitySystem/AttributeSet/TPSGAMECharacterAttributeSet.h"
+#include "Core/DataAsset/TPSCharacterDataAsset.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
@@ -144,15 +148,24 @@ void ATPSGAMECharacter::TryActivateSkillByTag(FGameplayTag Tag)
 		*Tag.ToString(), bActivated ? TEXT("activated") : TEXT("no ability matched"));
 }
 
-
-
-
-
 void ATPSGAMECharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
 	InitAbilitySystem();
+}
+
+void ATPSGAMECharacter::EndPlay(EEndPlayReason::Type EndPlayReason)
+{
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	FGameplayTag DeadTag = FGameplayTag::RequestGameplayTag(FName(TEXT("State.Dead")));
+	if (ASC) {
+		ASC->UnregisterGameplayTagEvent(
+			DeathTagHandle,
+			DeadTag,
+			EGameplayTagEventType::NewOrRemoved
+		);
+	}
 }
 
 void ATPSGAMECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -271,6 +284,104 @@ void ATPSGAMECharacter::InitAbilitySystem()
 	}
 
 	ASC->InitAbilityActorInfo(PS, this);
+	//Bind Tag Changed Delegate Event
+	if (!DeathTagHandle.IsValid())
+	{
+		const FGameplayTag DeadTag = FGameplayTag::RequestGameplayTag(FName(TEXT("State.Dead")));
+		DeathTagHandle = ASC->RegisterAndCallGameplayTagEvent(
+			DeadTag,
+			FOnGameplayEffectTagCountChanged::FDelegate::CreateUObject(this, &ATPSGAMECharacter::OnDeathTagChanged),
+			EGameplayTagEventType::NewOrRemoved
+		);
+	}
+}
+
+void ATPSGAMECharacter::OnDeathTagChanged(const FGameplayTag Tag,int32 NewCount)
+{
+	UE_LOG(LogTPSGAME,Log,TEXT("[DeathTag] Actor=%s Authority=%d Local=%d Tag=%s Count=%d"),
+		*GetName(),HasAuthority() ? 1 : 0,IsLocallyControlled() ? 1 : 0,*Tag.ToString(),NewCount);
+
+	USkeletalMeshComponent* CharacterMesh = GetMesh();
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+
+	if (!CharacterMesh || !Capsule || !Movement)
+	{
+		return;
+	}
+
+	if (NewCount > 0)
+	{
+		// Ignore repeated death updates.
+		if (bDeathStateSaved)
+		{
+			return;
+		}
+
+		// Save the original state.
+		MeshTransformBeforeDeath =CharacterMesh->GetRelativeTransform();
+		MeshProfileBeforeDeath =CharacterMesh->GetCollisionProfileName();
+		MeshResponsesBeforeDeath =CharacterMesh->GetCollisionResponseToChannels();
+		MeshCollisionBeforeDeath =CharacterMesh->GetCollisionEnabled();
+		CapsuleCollisionBeforeDeath =Capsule->GetCollisionEnabled();
+		bDeathStateSaved = true;
+
+		// Stop character movement.
+		Movement->StopMovementImmediately();
+		Movement->DisableMovement();
+		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+		if (!CharacterMesh->GetPhysicsAsset())
+		{
+			return;
+		}
+
+		// Stop animation updates.
+		CharacterMesh->bPauseAnims = true;
+
+		// Enable ragdoll collision.
+		CharacterMesh->SetCollisionProfileName(FName(TEXT("Ragdoll")));
+		CharacterMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		CharacterMesh->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
+		CharacterMesh->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
+
+		// Start full-body physics.
+		CharacterMesh->SetEnableGravity(true);
+		CharacterMesh->SetSimulatePhysics(true);
+		CharacterMesh->SetAllBodiesSimulatePhysics(true);
+		CharacterMesh->SetAllBodiesPhysicsBlendWeight(1.f);
+		CharacterMesh->WakeAllRigidBodies();
+	}
+	else
+	{
+		// Restore only after entering death.
+		if (!bDeathStateSaved)
+		{
+			return;
+		}
+
+		// Stop ragdoll physics.
+		CharacterMesh->SetAllBodiesSimulatePhysics(false);
+		CharacterMesh->SetSimulatePhysics(false);
+		CharacterMesh->SetAllBodiesPhysicsBlendWeight(0.f);
+
+		// Reattach the mesh to the capsule.
+		CharacterMesh->AttachToComponent(Capsule,FAttachmentTransformRules::KeepRelativeTransform);
+		CharacterMesh->SetRelativeTransform(MeshTransformBeforeDeath);
+
+		// Restore collision settings.
+		CharacterMesh->SetCollisionProfileName(MeshProfileBeforeDeath);
+		CharacterMesh->SetCollisionResponseToChannels(MeshResponsesBeforeDeath);
+		CharacterMesh->SetCollisionEnabled(MeshCollisionBeforeDeath);
+		Capsule->SetCollisionEnabled(CapsuleCollisionBeforeDeath);
+
+		// Resume animation and movement.
+		CharacterMesh->bPauseAnims = false;
+		Movement->StopMovementImmediately();
+		Movement->SetMovementMode(MOVE_Walking);
+
+		bDeathStateSaved = false;
+	}
 }
 
 void ATPSGAMECharacter::PossessedBy(AController* NewController)
@@ -283,6 +394,44 @@ void ATPSGAMECharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 	InitAbilitySystem();
+}
+
+void ATPSGAMECharacter::Revive()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	//Init AtttributeSet With InitStats
+	ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (!PS || !ASC)
+	{
+		return;
+	}
+
+	const FGameplayTag DeadTag = FGameplayTag::RequestGameplayTag(FName(TEXT("State.Dead")));
+	const bool bIsDead=ASC->HasMatchingGameplayTag(DeadTag);
+	if (!bIsDead)
+	{
+		return;
+	}
+
+	const UTPSCharacterDataAsset* DA = PS->GetCharacterDataAsset();
+
+	if (!DA || !DA->InitStatsEffect)
+	{
+		return;
+	}
+
+	ASC->ApplyGameplayEffectToSelf(
+		DA->InitStatsEffect->GetDefaultObject<UGameplayEffect>(),
+		1.f,
+		ASC->MakeEffectContext()
+	);
+
+    ASC->RemoveLooseGameplayTag(DeadTag,1, EGameplayTagReplicationState::TagOnly);
+
 }
 
 void ATPSGAMECharacter::SetExternalFOVBonus(float InBonus, bool bAdditive)
@@ -344,8 +493,6 @@ void ATPSGAMECharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 UAbilitySystemComponent* ATPSGAMECharacter::GetAbilitySystemComponent() const
 {
-	// The ASC belongs to PlayerState; the Pawn only forwards so callers can look it up
-	// from the avatar (Gameplay Debugger, ability tasks, blueprints).
 	const ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>();
 	return PS ? PS->GetAbilitySystemComponent() : nullptr;
 }

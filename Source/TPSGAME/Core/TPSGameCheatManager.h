@@ -38,6 +38,10 @@ public:
 	UFUNCTION(Exec)
 	void TPSShield(float Amount);
 
+	/** Request a revive for the local player. */
+	UFUNCTION(Exec)
+	void TPSRevive();
+
 	/** Activate every granted ability whose tags contain the given tag. */
 	UFUNCTION(Exec)
 	void TPSAbility(const FString& TagName);
@@ -50,6 +54,9 @@ public:
 
 	/** Shared authoritative implementation for Health and Shield commands. */
 	static void ApplyDebugAttribute(UAbilitySystemComponent* ASC, FName AttributeName, float Amount);
+
+	/** Shared server entry for the command and player controller RPC. */
+	static void ApplyDebugRevive(UAbilitySystemComponent* ASC);
 
 private:
 	void ModifyDebugAttribute(FName AttributeName, float Amount);

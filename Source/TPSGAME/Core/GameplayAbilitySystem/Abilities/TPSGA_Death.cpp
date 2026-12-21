@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "AbilitySystemComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "TPSGAME.h"
 UTPSGA_Death::UTPSGA_Death()
 {
@@ -47,13 +48,6 @@ void UTPSGA_Death::ActivateAbility(
 			);
 
 			ASC->CancelAllAbilities(this);
-
-			ACharacter* Character=Cast<ACharacter>(GetAvatarActorFromActorInfo());
-			if (Character)
-			{
-                Character->GetCharacterMovement()->StopMovementImmediately();
-				Character->GetCharacterMovement()->DisableMovement();
-			}
 		}
 		UE_LOG(LogTPSGAME, Log, TEXT("[Death]You Are Dead"));
 	}

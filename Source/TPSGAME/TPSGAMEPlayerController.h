@@ -29,6 +29,9 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_DebugAttribute(FName AttributeName, float Amount);
 
+	UFUNCTION(Server, Reliable)
+	void Server_DebugRevive();
+
 protected:
 
 	/** Input Mapping Contexts */

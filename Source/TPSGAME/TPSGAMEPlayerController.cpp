@@ -71,6 +71,18 @@ void ATPSGAMEPlayerController::Server_DebugAttribute_Implementation(FName Attrib
 	UTPSGameCheatManager::ApplyDebugAttribute(ASC, AttributeName, Amount);
 }
 
+void ATPSGAMEPlayerController::Server_DebugRevive_Implementation()
+{
+	UAbilitySystemComponent* ASC = nullptr;
+	if (ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>())
+	{
+		ASC = PS->GetAbilitySystemComponent();
+	}
+
+	UTPSGameCheatManager::ApplyDebugRevive(ASC);
+}
+
+
 void ATPSGAMEPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
