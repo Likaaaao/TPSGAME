@@ -60,6 +60,17 @@ void ATPSGAMEPlayerController::Server_DebugDamage_Implementation(float Amount)
 	UTPSGameCheatManager::ApplyDebugDamage(ASC, Amount, GetPawn());
 }
 
+void ATPSGAMEPlayerController::Server_DebugAttribute_Implementation(FName AttributeName, float Amount)
+{
+	UAbilitySystemComponent* ASC = nullptr;
+	if (ATPSPlayerState* PS = GetPlayerState<ATPSPlayerState>())
+	{
+		ASC = PS->GetAbilitySystemComponent();
+	}
+
+	UTPSGameCheatManager::ApplyDebugAttribute(ASC, AttributeName, Amount);
+}
+
 void ATPSGAMEPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();

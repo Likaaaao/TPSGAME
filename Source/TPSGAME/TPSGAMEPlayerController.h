@@ -25,6 +25,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_DebugDamage(float Amount);
 
+	/** Forward the owning client's Health/Shield debug adjustments to the server. */
+	UFUNCTION(Server, Reliable)
+	void Server_DebugAttribute(FName AttributeName, float Amount);
+
 protected:
 
 	/** Input Mapping Contexts */

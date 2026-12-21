@@ -3,10 +3,12 @@
 // Usage (type in ANY PIE window, no prefix):
 //   TPSDamage 20
 //   TPSAbility Ability.Skill.Primary
+//   TPSHealth 20   (negative values subtract)
+//   TPSShield -20  (negative values subtract)
 //
 // How it reaches the server:
 //   - server window: applied directly (ASC is authoritative)
-//   - client window: forwarded through APlayerController::Server_DebugDamage
+//   - client window: damage/attributes use PlayerController RPCs; abilities use GAS routing
 //
 // Do NOT prefix with "ce": in the engine "CE" means "call a function on the Level Script Actor".
 #pragma once
@@ -28,6 +30,14 @@ public:
 	UFUNCTION(Exec)
 	void TPSDamage(float Amount);
 
+	/** Add a signed amount to Health, clamped to [0, MaxHealth]. */
+	UFUNCTION(Exec)
+	void TPSHealth(float Amount);
+
+	/** Add a signed amount to Shield, clamped to zero or greater. */
+	UFUNCTION(Exec)
+	void TPSShield(float Amount);
+
 	/** Activate every granted ability whose tags contain the given tag. */
 	UFUNCTION(Exec)
 	void TPSAbility(const FString& TagName);
@@ -38,6 +48,10 @@ public:
 	 */
 	static void ApplyDebugDamage(UAbilitySystemComponent* ASC, float Amount, AActor* SourceObject);
 
+	/** Shared authoritative implementation for Health and Shield commands. */
+	static void ApplyDebugAttribute(UAbilitySystemComponent* ASC, FName AttributeName, float Amount);
+
 private:
+	void ModifyDebugAttribute(FName AttributeName, float Amount);
 	UAbilitySystemComponent* GetPlayerAbilitySystem() const;
 };

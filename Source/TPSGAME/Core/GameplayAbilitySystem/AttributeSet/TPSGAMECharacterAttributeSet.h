@@ -42,7 +42,7 @@ protected:
 	FGameplayAttributeData IncomingDamage;
 	ATTRIBUTE_ACCESSORS_BASIC(UTPSGAMECharacterAttributeSet, IncomingDamage);
 
-	UPROPERTY(BlueprintReadOnly, Category = "Attributes", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Shield ,Category = "Attributes", meta = (AllowPrivateAccess = "true"))
 	FGameplayAttributeData Shield;
 	ATTRIBUTE_ACCESSORS_BASIC(UTPSGAMECharacterAttributeSet, Shield);
 public:
@@ -54,4 +54,7 @@ public:
 
 	UFUNCTION()
     void OnRep_MoveSpeed(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_Shield(const FGameplayAttributeData& OldValue);
 };

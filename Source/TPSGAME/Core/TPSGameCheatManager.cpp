@@ -5,9 +5,11 @@
 #include "GameplayTagContainer.h"
 #include "NativeGameplayTags.h"
 #include "Core/TPSPlayerState.h"
+#include "Core/GameplayAbilitySystem/AttributeSet/TPSGAMECharacterAttributeSet.h"
 #include "TPSGAMEPlayerController.h"
 #include "GameFramework/PlayerController.h"
 #include "TPSGAME.h"
+#include "UObject/UnrealType.h"
 
 // Same tag GE_Damage reads as its SetByCaller magnitude.
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Data_Damage, "Data.Damage");
@@ -32,7 +34,7 @@ UAbilitySystemComponent* UTPSGameCheatManager::GetPlayerAbilitySystem() const
 
 void UTPSGameCheatManager::ApplyDebugDamage(UAbilitySystemComponent* ASC, float Amount, AActor* SourceObject)
 {
-	if (!ASC || Amount <= 0.f || !ASC->IsOwnerActorAuthoritative())
+	if (!ASC || !FMath::IsFinite(Amount) || Amount <= 0.f || !ASC->IsOwnerActorAuthoritative())
 	{
 		return;
 	}
@@ -61,7 +63,7 @@ void UTPSGameCheatManager::ApplyDebugDamage(UAbilitySystemComponent* ASC, float 
 
 void UTPSGameCheatManager::TPSDamage(float Amount)
 {
-	if (Amount <= 0.f)
+	if (!FMath::IsFinite(Amount) || Amount <= 0.f)
 	{
 		return;
 	}
@@ -91,6 +93,84 @@ void UTPSGameCheatManager::TPSDamage(float Amount)
 	{
 		UE_LOG(LogTPSGAME, Warning, TEXT("[TPSDamage] client has no ATPSGAMEPlayerController, cannot forward"));
 	}
+}
+
+void UTPSGameCheatManager::TPSHealth(float Amount)
+{
+	ModifyDebugAttribute(TEXT("Health"), Amount);
+}
+
+void UTPSGameCheatManager::TPSShield(float Amount)
+{
+	ModifyDebugAttribute(TEXT("Shield"), Amount);
+}
+
+void UTPSGameCheatManager::ModifyDebugAttribute(FName AttributeName, float Amount)
+{
+	if (!FMath::IsFinite(Amount) || Amount == 0.f)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* ASC = GetPlayerAbilitySystem();
+	if (!ASC)
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[TPS%s] skipped: ASC is null"), *AttributeName.ToString());
+		return;
+	}
+	if (!ASC->IsOwnerActorAuthoritative())
+	{
+		if (ATPSGAMEPlayerController* TPSPC = Cast<ATPSGAMEPlayerController>(GetOuterAPlayerController()))
+		{
+			TPSPC->Server_DebugAttribute(AttributeName, Amount);
+		}
+		else
+		{
+			UE_LOG(LogTPSGAME, Warning, TEXT("[TPS%s] client has no ATPSGAMEPlayerController, cannot forward"), *AttributeName.ToString());
+		}
+		return;
+	}
+	ApplyDebugAttribute(ASC, AttributeName, Amount);
+}
+
+void UTPSGameCheatManager::ApplyDebugAttribute(UAbilitySystemComponent* ASC, FName AttributeName, float Amount)
+{
+	if (!ASC || !ASC->IsOwnerActorAuthoritative() || !FMath::IsFinite(Amount) || Amount == 0.f)
+	{
+		return;
+	}
+	if (AttributeName != TEXT("Health") && AttributeName != TEXT("Shield"))
+	{
+		return;
+	}
+
+	// Attribute accessors are protected in this project's AttributeSet.
+	const FGameplayAttribute Attribute(FindFProperty<FProperty>(UTPSGAMECharacterAttributeSet::StaticClass(), AttributeName));
+	if (!Attribute.IsValid() || !ASC->HasAttributeSetForAttribute(Attribute))
+	{
+		UE_LOG(LogTPSGAME, Warning, TEXT("[TPS%s] skipped: attribute is unavailable"), *AttributeName.ToString());
+		return;
+	}
+
+	const float OldValue = ASC->GetNumericAttribute(Attribute);
+	float NewValue = FMath::Max(0.f, OldValue + Amount);
+	if (AttributeName == TEXT("Health"))
+	{
+		const FGameplayAttribute MaxHealthAttribute(FindFProperty<FProperty>(UTPSGAMECharacterAttributeSet::StaticClass(), TEXT("MaxHealth")));
+		if (!MaxHealthAttribute.IsValid() || !ASC->HasAttributeSetForAttribute(MaxHealthAttribute))
+		{
+			return;
+		}
+		NewValue = FMath::Min(NewValue, FMath::Max(0.f, ASC->GetNumericAttribute(MaxHealthAttribute)));
+	}
+	if (!FMath::IsFinite(NewValue) || !FMath::IsFinite(NewValue - OldValue))
+	{
+		return;
+	}
+
+	ASC->ApplyModToAttribute(Attribute, EGameplayModOp::Additive, NewValue - OldValue);
+	UE_LOG(LogTPSGAME, Log, TEXT("[TPS%s] %.1f -> %.1f"),
+		*AttributeName.ToString(), OldValue, ASC->GetNumericAttribute(Attribute));
 }
 
 void UTPSGameCheatManager::TPSAbility(const FString& TagName)

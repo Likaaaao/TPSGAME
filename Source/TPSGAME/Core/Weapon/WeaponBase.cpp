@@ -109,7 +109,7 @@ void AWeaponBase::AttackHitDetection()
 	}
 
 
-	UE_LOG(LogTPSGAME, Log, TEXT("[Weapon]AttackHitDetection"));
+	//UE_LOG(LogTPSGAME, Log, TEXT("[Weapon]AttackHitDetection"));
 }
 USkeletalMeshComponent* AWeaponBase::GetWeaponMesh() const
 {

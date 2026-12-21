@@ -68,7 +68,6 @@ public:
 
 protected:
 
-	/** 任务播放完毕的回调（绑定到 AbilityTask 的 OnFinish） */
 	UFUNCTION()
 	void OnDashFinished();
 
